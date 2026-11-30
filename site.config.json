@@ -43,7 +43,7 @@
   "central": {
     "comment": "Botão pequeno no canto superior direito: apenas um atalho para uma central de desenvolvimento particular.",
     "rotulo": "Central",
-    "url": "http://pc.megstation.com/"
+    "url": "https://megcentral.megstation.com/"
   },
   "repos": {
     "comment": "Quem entra no site é decidido no GitHub, pelos topics do repositório: \"site\" inclui, \"destaque\" sobe para o começo. A descrição do bloco é a description do repositório, e homepage preenchida marca que ele tem aplicativo. Documentação é por convenção: o repositório <nome>-docs com Page publicada.",
