@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-24T20:21:53.303Z",
+  "generatedAt": "2026-11-30T12:58:01.012Z",
   "user": "TGF231",
   "repos": [
     {
@@ -13,7 +13,7 @@
       "destaque": true,
       "stars": 0,
       "archived": false,
-      "updatedAt": "2026-11-24T18:46:29Z",
+      "updatedAt": "2026-11-24T20:30:23Z",
       "url": "https://github.com/TGF231/Backup_Maximus",
       "homepage": null,
       "hasPages": false,
@@ -29,13 +29,30 @@
         "site"
       ],
       "destaque": true,
-      "stars": 0,
+      "stars": 1,
       "archived": false,
-      "updatedAt": "2026-11-23T01:22:04Z",
+      "updatedAt": "2026-11-24T20:30:21Z",
       "url": "https://github.com/TGF231/MeUsMe",
       "homepage": "https://megstation.com/MeUsMe/",
       "hasPages": true,
       "pagesUrl": "https://tgf231.github.io/MeUsMe/",
+      "docsUrl": null
+    },
+    {
+      "name": "YT-Meg-Downloader",
+      "description": "Ferramenta de download de playlists do Youtube com conversão de arquivos, organização de biblioteca e fetch de gênero musical.",
+      "language": "Python",
+      "topics": [
+        "site"
+      ],
+      "destaque": false,
+      "stars": 0,
+      "archived": false,
+      "updatedAt": "2026-11-24T20:50:41Z",
+      "url": "https://github.com/TGF231/YT-Meg-Downloader",
+      "homepage": null,
+      "hasPages": false,
+      "pagesUrl": null,
       "docsUrl": null
     },
     {
@@ -46,9 +63,9 @@
         "site"
       ],
       "destaque": false,
-      "stars": 0,
+      "stars": 1,
       "archived": false,
-      "updatedAt": "2026-11-10T13:47:15Z",
+      "updatedAt": "2026-11-24T20:30:29Z",
       "url": "https://github.com/TGF231/SPED_TABLES",
       "homepage": null,
       "hasPages": false,
@@ -56,8 +73,8 @@
       "docsUrl": null
     },
     {
-      "name": "Eagle_conta_estoque",
-      "description": "Contagem de Estoque para o Eagle Gestão",
+      "name": "Eagle-Contagem-de-Estoque",
+      "description": "Ferramenta para auxiliar o procedimento de contagem de estoque via planilhas ou coletores de estoque para o ERP Eagle Gestão.",
       "language": "Python",
       "topics": [
         "site"
@@ -65,8 +82,8 @@
       "destaque": false,
       "stars": 0,
       "archived": false,
-      "updatedAt": "2026-09-30T13:04:09Z",
-      "url": "https://github.com/TGF231/Eagle_conta_estoque",
+      "updatedAt": "2026-11-24T20:30:27Z",
+      "url": "https://github.com/TGF231/Eagle-Contagem-de-Estoque",
       "homepage": null,
       "hasPages": false,
       "pagesUrl": null,
