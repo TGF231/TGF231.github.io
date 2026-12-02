@@ -88,6 +88,12 @@ export function normalizarLayout(bruto) {
     const n = { id };
     if (TAMANHOS.includes(c.tamanho)) n.tamanho = c.tamanho;
     if (c.oculto === true) n.oculto = true;
+    if (typeof c.destaque === "boolean") n.destaque = c.destaque;
+    if (c.preenchido === true) n.preenchido = true;
+    if (c.cor !== undefined && c.cor !== "") {
+      if (/^#[0-9a-f]{6}$/i.test(String(c.cor))) n.cor = String(c.cor).toLowerCase();
+      else avisos.push(`cartão ${id}: cor inválida (${c.cor}); use #rrggbb`);
+    }
     for (const [campo, max] of [["titulo", 80], ["texto", 400], ["rotulo", 40]]) {
       const v = txt(c[campo], max);
       if (v) n[campo] = v;
@@ -125,6 +131,8 @@ export function normalizarLayout(bruto) {
 // layout. A ordem do layout manda; o que o layout não menciona (um repositório novo, por
 // exemplo) entra no fim com o padrão; o que o layout menciona e sumiu da fonte é ignorado.
 // Assim nada fica preso a um nome que mudou.
+const padraoDe = (b) => ({ titulo: b.titulo, texto: b.texto, rotulo: b.rotulo, tamanho: b.tamanho, destaque: Boolean(b.destaque) });
+
 export function aplicarLayout(base, layout) {
   const porId = new Map(base.map((b) => [b.id, b]));
   const usados = new Set();
@@ -139,10 +147,10 @@ export function aplicarLayout(base, layout) {
     if (!b) continue;
     usados.add(o.id);
     const { id, ...resto } = o;
-    lista.push({ ...b, ...resto, padrao: { titulo: b.titulo, texto: b.texto, rotulo: b.rotulo, tamanho: b.tamanho } });
+    lista.push({ ...b, ...resto, padrao: padraoDe(b) });
   }
   for (const b of base) {
-    if (!usados.has(b.id)) lista.push({ ...b, padrao: { titulo: b.titulo, texto: b.texto, rotulo: b.rotulo, tamanho: b.tamanho } });
+    if (!usados.has(b.id)) lista.push({ ...b, padrao: padraoDe(b) });
   }
   return lista;
 }
@@ -156,8 +164,8 @@ export function serializarLayout({ cabecalho, cores, itens }) {
     cores,
     cartoes: itens.map((i) => {
       if (i.id.startsWith("custom:")) {
-        const { id, tipo, titulo, texto, rotulo, href, imagem, tamanho, oculto } = i;
-        return { id, tipo, titulo, texto, rotulo, href, imagem, tamanho, oculto: oculto || undefined };
+        const { id, tipo, titulo, texto, rotulo, href, imagem, tamanho, oculto, destaque, preenchido, cor } = i;
+        return { id, tipo, titulo, texto, rotulo, href, imagem, tamanho, oculto: oculto || undefined, destaque: destaque || undefined, preenchido: preenchido || undefined, cor: cor || undefined };
       }
       const p = i.padrao || {};
       const mudou = (k) => (i[k] ?? "") !== (p[k] ?? "") && (i[k] ?? "") !== "";
@@ -167,7 +175,10 @@ export function serializarLayout({ cabecalho, cores, itens }) {
         titulo: mudou("titulo") ? i.titulo : undefined,
         texto: mudou("texto") ? i.texto : undefined,
         rotulo: mudou("rotulo") ? i.rotulo : undefined,
-        oculto: i.oculto || undefined
+        oculto: i.oculto || undefined,
+        destaque: Boolean(i.destaque) !== Boolean(p.destaque) ? Boolean(i.destaque) : undefined,
+        preenchido: i.preenchido || undefined,
+        cor: i.cor || undefined
       };
     })
   };
@@ -180,7 +191,8 @@ export function cartaoHtml(c, num) {
   const classes = [
     "cartao",
     `tam-${tam}`,
-    tam === "2x2" && "cartao--destaque",
+    c.destaque && "cartao--destaque",
+    c.preenchido && "cartao--cheio",
     c.tipo === "contato" && "cartao--contato",
     c.tipo === "imagem" && "cartao--imagem",
     c.tipo === "texto" && "cartao--texto"
@@ -188,13 +200,14 @@ export function cartaoHtml(c, num) {
     .filter(Boolean)
     .join(" ");
 
+  const estilo = estiloCartao(c.cor);
   const titulo = esc(c.titulo);
   const texto = c.texto ? `<p class="cartao__texto">${esc(c.texto)}</p>` : "";
   const numero = `<span class="cartao__num mono">${esc(num)}</span>`;
 
   if (c.tipo === "contato") {
     const email = esc(c.email);
-    return `<article class="${classes}" id="contato">
+    return `<article class="${classes}"${estilo} id="contato">
       ${numero}
       <h2 class="cartao__nome">${titulo}</h2>
       ${texto}
@@ -227,13 +240,19 @@ export function cartaoHtml(c, num) {
     ? `<img class="cartao__imagem" src="${esc(urlSegura(c.imagem, { imagem: true }))}" alt="${c.titulo ? "" : esc(c.rotulo || "Imagem")}" loading="lazy">`
     : "";
 
-  return `<article class="${classes}">
+  return `<article class="${classes}"${estilo}>
       ${imagem}${alvo}
       ${numero}
       <h2 class="cartao__nome">${titulo}</h2>
       ${texto}
       ${pe}
     </article>`;
+}
+
+// Cor própria de um cartão: redefine as variáveis de cor só dentro dele.
+const COR_VARS = (hex) => `--cor:${hex};--cor-forte:oklch(from ${hex} calc(l + 0.06) c h);--cor-brilho:color-mix(in srgb,${hex} 55%,transparent);--cor-texto:oklch(from ${hex} clamp(0.55,calc(l + 0.15),0.8) c h)`;
+export function estiloCartao(hex) {
+  return /^#[0-9a-f]{6}$/i.test(hex || "") ? ` style="${COR_VARS(hex)}"` : "";
 }
 
 // Cor de destaque escolhida no designer: sobrepõe as variáveis do tema. As variações

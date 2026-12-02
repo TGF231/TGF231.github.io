@@ -226,7 +226,7 @@ async function main() {
       principal.rotulo !== "Documentação" && p.documentacao && { href: p.documentacao, texto: "Documentação", externo: true },
       principal.rotulo !== "Ver código" && p.codigo && { href: p.codigo, texto: "Código", externo: true }
     ].filter(Boolean);
-    return { id: `repo:${p.repo}`, tipo: "projeto", titulo: p.titulo, texto: p.descricao, ...principal, links, tamanho: i === 0 ? "2x2" : "1x1" };
+    return { id: `repo:${p.repo}`, tipo: "projeto", titulo: p.titulo, texto: p.descricao, ...principal, links, tamanho: i === 0 ? "2x2" : "1x1", destaque: i === 0 };
   });
   if (releases.length) {
     cartoesBase.push({ id: "builtin:downloads", tipo: "downloads", titulo: "Downloads", texto: "Instaladores e a versão mais recente de cada programa.", rotulo: `${releases.length} ${releases.length === 1 ? "programa" : "programas"}`, href: "/downloads/", icone: "baixar", tamanho: "1x1" });

@@ -324,6 +324,14 @@ body.hub { min-height: 100vh; min-height: 100svh; display: flex; flex-direction:
 .cartao--destaque .cartao__nome { font-size: clamp(30px, 3.6vw, 52px); letter-spacing: -0.05em; }
 .cartao--destaque .cartao__texto { font-size: clamp(14px, 1.2vw, 17px); }
 .cartao--destaque .cartao__acao { color: var(--texto); }
+/* Destaque em cartão pequeno: título grande demais não cabe. */
+.cartao--destaque:not(.tam-2x2):not(.tam-4x1) .cartao__nome { font-size: clamp(22px, 2.4vw, 32px); }
+/* Preenchido: o cartão vira a cor dele; o texto fica claro ou escuro conforme a luminância. */
+.cartao--cheio { --sobre: oklch(from var(--cor) clamp(0, calc((0.68 - l) * 1000), 1) 0 0);
+  background: var(--cor); border-color: var(--cor); color: var(--sobre); }
+.cartao--cheio .cartao__num, .cartao--cheio .cartao__nome, .cartao--cheio .cartao__texto,
+.cartao--cheio .cartao__acao, .cartao--cheio .cartao__link { color: var(--sobre); }
+.cartao--cheio .cartao__texto { opacity: 0.85; }
 /* Contato na largura toda vira uma faixa fina, com texto e botões na mesma linha. */
 .cartao--contato.tam-4x1 { min-height: 0; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding-block: 14px; }
 .cartao--contato.tam-4x1 .cartao__texto { flex: 1 1 260px; }
