@@ -171,12 +171,14 @@ export function serializarLayout({ cabecalho, cores, itens }) {
       const mudou = (k) => (i[k] ?? "") !== (p[k] ?? "") && (i[k] ?? "") !== "";
       return {
         id: i.id,
-        tamanho: mudou("tamanho") ? i.tamanho : undefined,
+        // Posição, tamanho e destaque ficam congelados como foram salvos: um repositório novo
+        // que passe a ser o "primeiro" não pode redimensionar o que já foi arrumado.
+        tamanho: i.tamanho,
         titulo: mudou("titulo") ? i.titulo : undefined,
         texto: mudou("texto") ? i.texto : undefined,
         rotulo: mudou("rotulo") ? i.rotulo : undefined,
         oculto: i.oculto || undefined,
-        destaque: Boolean(i.destaque) !== Boolean(p.destaque) ? Boolean(i.destaque) : undefined,
+        destaque: Boolean(i.destaque),
         preenchido: i.preenchido || undefined,
         cor: i.cor || undefined
       };
