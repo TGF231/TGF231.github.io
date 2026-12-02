@@ -10,17 +10,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchRepos, fetchProfileReadme, fetchReleases, hasToken } from "./github.mjs";
 import { renderMarkdown, parseFrontMatter } from "./markdown.mjs";
+import { esc, icone, dois, cartaoHtml, aplicarLayout, normalizarLayout, estiloAcento, ACENTO_PADRAO } from "../assets/js/hub.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const p = (...s) => path.join(root, ...s);
 const OUT = p("dist");
-
-const esc = (s) =>
-  String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 
 // Datas só-dia ("2026-09-04") são lidas como meia-noite UTC pelo Date, o que
 // retrocede um dia ao formatar em fusos negativos. Fixamos ao meio-dia local.
@@ -47,26 +41,6 @@ function relTime(iso) {
   const y = Math.floor(d / 365);
   return y === 1 ? "há 1 ano" : `há ${y} anos`;
 }
-
-// Ícones Lucide (MIT), traço 1,5 e currentColor. Sempre com rótulo ao lado.
-const ICONES = {
-  baixo: '<path d="m6 9 6 6 6-6"/>',
-  cima: '<path d="m18 15-6-6-6 6"/>',
-  abrir: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
-  entrar: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
-  lista: '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
-  codigo: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
-  baixar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
-  email: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-  livro: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
-  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
-  lua: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  notas: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>'
-};
-const icone = (nome, tam = 16) =>
-  `<svg class="ico" width="${tam}" height="${tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nome]}</svg>`;
-
-const dois = (n) => String(n).padStart(2, "0");
 
 function template(tpl, vars) {
   return tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ""));
@@ -196,6 +170,16 @@ async function main() {
   // Release cujos arquivos são todos de apoio (somas, licenças) não vira bloco.
   releases = releases.filter((r) => arquivosDoRelease(r, config).length > 0);
 
+  // layout.json (editado pelo designer): inválido ou ausente nunca derruba o deploy.
+  let layoutBruto = null;
+  try {
+    layoutBruto = JSON.parse(await fs.readFile(p("layout.json"), "utf8"));
+  } catch (err) {
+    if (err.code !== "ENOENT") console.warn("::warning::layout.json ilegível, usando o padrão:", err.message);
+  }
+  const { layout, avisos } = normalizarLayout(layoutBruto);
+  for (const a of avisos) console.warn("::warning::layout.json:", a);
+
   const posts = await readPosts();
   const projetos = repos.map((r) => projeto(r, releases));
   const hoje = fmtDate(new Date().toISOString(), config.lang);
@@ -218,59 +202,42 @@ async function main() {
       iconeLua: icone("lua", 16),
       rodapeEstado: `Atualizado do GitHub em ${esc(hoje)}`,
       rodapeContagem: `${projetos.length} ${projetos.length === 1 ? "projeto" : "projetos"} · ${releases.length} ${releases.length === 1 ? "download" : "downloads"}`,
+      estilo: layout.cores ? estiloAcento(layout.cores.acento) : "",
       year: String(new Date().getFullYear()),
       ...vars
     });
 
   // ---------------- home: hub de uma tela ----------------
-  // Um cartão por projeto (o primeiro em destaque), mais Downloads, Notas e Contato.
-  // O cartão inteiro leva à ação principal; links secundários ficam no pé dele.
-  const cartao = ({ classe = "", num, nome, texto, href, rotulo, iconeNome, externo = false, links = [] }) => `<article class="cartao${classe ? " " + classe : ""}">
-      <a class="cartao__alvo" href="${esc(href)}"${externo ? ' target="_blank" rel="noopener"' : ""} aria-label="${esc(nome)}: ${esc(rotulo)}"></a>
-      <span class="cartao__num mono">${num}</span>
-      <h2 class="cartao__nome">${esc(nome)}</h2>
-      ${texto ? `<p class="cartao__texto">${esc(texto)}</p>` : ""}
-      <div class="cartao__pe">
-        <span class="cartao__acao">${icone(iconeNome)}<span>${esc(rotulo)}</span></span>
-        ${links.length ? `<span class="cartao__links">${links.join("")}</span>` : ""}
-      </div>
-    </article>`;
-  const link = (href, texto, externo = true) =>
-    `<a class="cartao__link" href="${esc(href)}"${externo ? ' target="_blank" rel="noopener"' : ""}>${esc(texto)}</a>`;
-
-  const cartoes = projetos.map((p, i) => {
+  // Cartões-modelo vindos das fontes (projetos, downloads, notas, contato). O layout.json
+  // decide ordem, tamanho, textos e o que fica oculto, e pode acrescentar cartões próprios;
+  // a marcação sai de assets/js/hub.mjs, o mesmo módulo que o designer usa na prévia.
+  const cartoesBase = projetos.map((p, i) => {
     const principal = p.app
-      ? { href: p.app, rotulo: p.rotuloApp, iconeNome: "abrir", externo: !p.app.startsWith("/") }
+      ? { href: p.app, rotulo: p.rotuloApp, icone: "abrir", externo: !p.app.startsWith("/") }
       : p.release
-        ? { href: `/downloads/#${p.id}`, rotulo: `Baixar ${p.release.tag}`, iconeNome: "baixar" }
+        ? { href: `/downloads/#${p.id}`, rotulo: `Baixar ${p.release.tag}`, icone: "baixar" }
         : p.documentacao
-          ? { href: p.documentacao, rotulo: "Documentação", iconeNome: "livro", externo: true }
+          ? { href: p.documentacao, rotulo: "Documentação", icone: "livro", externo: true }
           : p.codigo
-            ? { href: p.codigo, rotulo: "Ver código", iconeNome: "codigo", externo: true }
-            : { href: "#contato", rotulo: "Em uso pessoal", iconeNome: "abrir" };
+            ? { href: p.codigo, rotulo: "Ver código", icone: "codigo", externo: true }
+            : { href: "#contato", rotulo: "Em uso pessoal", icone: "abrir" };
     const links = [
-      p.app && p.release && link(`/downloads/#${p.id}`, `Baixar ${p.release.tag}`, false),
-      principal.rotulo !== "Documentação" && p.documentacao && link(p.documentacao, "Documentação"),
-      principal.rotulo !== "Ver código" && p.codigo && link(p.codigo, "Código")
+      p.app && p.release && { href: `/downloads/#${p.id}`, texto: `Baixar ${p.release.tag}`, externo: false },
+      principal.rotulo !== "Documentação" && p.documentacao && { href: p.documentacao, texto: "Documentação", externo: true },
+      principal.rotulo !== "Ver código" && p.codigo && { href: p.codigo, texto: "Código", externo: true }
     ].filter(Boolean);
-    return cartao({ classe: i === 0 ? "cartao--destaque" : "", num: dois(i + 1), nome: p.titulo, texto: p.descricao, links, ...principal });
+    return { id: `repo:${p.repo}`, tipo: "projeto", titulo: p.titulo, texto: p.descricao, ...principal, links, tamanho: i === 0 ? "2x2" : "1x1" };
   });
-  let n = projetos.length;
   if (releases.length) {
-    cartoes.push(cartao({ num: dois(++n), nome: "Downloads", texto: "Instaladores e a versão mais recente de cada programa.", href: "/downloads/", rotulo: `${releases.length} ${releases.length === 1 ? "programa" : "programas"}`, iconeNome: "baixar" }));
+    cartoesBase.push({ id: "builtin:downloads", tipo: "downloads", titulo: "Downloads", texto: "Instaladores e a versão mais recente de cada programa.", rotulo: `${releases.length} ${releases.length === 1 ? "programa" : "programas"}`, href: "/downloads/", icone: "baixar", tamanho: "1x1" });
   }
   if (posts.length) {
-    cartoes.push(cartao({ num: dois(++n), nome: "Notas", texto: posts[0].title, href: "/notas/", rotulo: `${posts.length} ${posts.length === 1 ? "nota" : "notas"}`, iconeNome: "notas" }));
+    cartoesBase.push({ id: "builtin:notas", tipo: "notas", titulo: "Notas", texto: posts[0].title, rotulo: `${posts.length} ${posts.length === 1 ? "nota" : "notas"}`, href: "/notas/", icone: "notas", tamanho: "1x1" });
   }
-  cartoes.push(`<article class="cartao cartao--contato" id="contato">
-      <span class="cartao__num mono">${dois(++n)}</span>
-      <h2 class="cartao__nome">Contato</h2>
-      <p class="cartao__texto">${esc(config.contact.text)}</p>
-      <div class="cartao__pe cartao__pe--botoes">
-        <a class="botao botao--primario" href="mailto:${esc(config.email)}">${icone("email")}<span>${esc(config.email)}</span></a>
-        <a class="botao" href="${esc(profileUrl)}" target="_blank" rel="noopener">${icone("codigo")}<span>GitHub</span></a>
-      </div>
-    </article>`);
+  cartoesBase.push({ id: "builtin:contato", tipo: "contato", titulo: "Contato", texto: config.contact.text, email: config.email, github: profileUrl, tamanho: "4x1" });
+
+  const cartoes = aplicarLayout(cartoesBase, layout).filter((c) => !c.oculto);
+  const cabecalho = { nome: layout.cabecalho?.nome || config.name, papel: layout.cabecalho?.papel || config.role };
 
   await write(
     "index.html",
@@ -282,15 +249,18 @@ async function main() {
       classeCorpo: "hub",
       body: `<section class="hub__corpo" aria-labelledby="hub-titulo">
   <header class="hub__cabeca">
-    <h1 class="hub__titulo" id="hub-titulo">${esc(config.name)}<span class="ponto">.</span></h1>
-    <p class="hub__papel">${esc(config.role)}</p>
+    <h1 class="hub__titulo" id="hub-titulo">${esc(cabecalho.nome)}<span class="ponto">.</span></h1>
+    <p class="hub__papel">${esc(cabecalho.papel)}</p>
   </header>
   <div class="hub__grade">
-    ${cartoes.join("\n    ")}
+    ${cartoes.map((c, i) => cartaoHtml(c, dois(i + 1))).join("\n    ")}
   </div>
 </section>`
     })
   );
+
+  // O designer lê isto para montar a prévia com os mesmos cartões e os padrões atuais.
+  await write("data/hub.json", JSON.stringify({ gerado: new Date().toISOString(), cabecalho: { nome: config.name, papel: config.role }, acentoPadrao: ACENTO_PADRAO, base: cartoesBase }, null, 2));
 
   // ---------------- downloads ----------------
   if (releases.length) {

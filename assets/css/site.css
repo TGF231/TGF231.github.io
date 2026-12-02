@@ -312,22 +312,38 @@ body.hub { min-height: 100vh; min-height: 100svh; display: flex; flex-direction:
 .cartao__link { display: inline-flex; align-items: center; min-height: 24px; font-size: 13px; color: var(--texto-3); text-decoration: underline; text-decoration-color: var(--borda-forte); text-underline-offset: 3px; }
 .cartao__link:hover { color: var(--texto); }
 
-/* Destaque: o primeiro projeto ocupa duas colunas e duas linhas, com o brilho da cor principal. */
-.cartao--destaque { grid-column: span 2; grid-row: span 2; justify-content: flex-end; border-color: var(--borda-forte);
+/* Tamanhos escolhidos no designer (colunas x linhas na grade de 4 colunas). */
+.tam-2x1 { grid-column: span 2; }
+.tam-1x2 { grid-row: span 2; }
+.tam-2x2 { grid-column: span 2; grid-row: span 2; }
+.tam-4x1 { grid-column: 1 / -1; }
+
+/* Destaque: o cartão 2x2 ganha o título grande e o brilho da cor principal. */
+.cartao--destaque { justify-content: flex-end; border-color: var(--borda-forte);
   background: linear-gradient(150deg, var(--cor-brilho), transparent 60%), var(--superficie); }
 .cartao--destaque .cartao__nome { font-size: clamp(30px, 3.6vw, 52px); letter-spacing: -0.05em; }
 .cartao--destaque .cartao__texto { font-size: clamp(14px, 1.2vw, 17px); }
 .cartao--destaque .cartao__acao { color: var(--texto); }
-/* Contato: faixa fina embaixo, na largura toda, com texto e botões na mesma linha. */
-.cartao--contato { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding-block: 14px; }
-.cartao--contato .cartao__texto { flex: 1 1 260px; }
+/* Contato na largura toda vira uma faixa fina, com texto e botões na mesma linha. */
+.cartao--contato.tam-4x1 { min-height: 0; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding-block: 14px; }
+.cartao--contato.tam-4x1 .cartao__texto { flex: 1 1 260px; }
 .cartao__pe--botoes { margin-top: 0; padding-top: 0; justify-content: flex-start; }
 .cartao__pe--botoes .botao { min-height: 40px; padding: 0 16px; font-size: 14px; }
+
+/* Cartões próprios do designer: imagem de fundo e texto simples. */
+.cartao--imagem { overflow: hidden; justify-content: flex-end; }
+.cartao--imagem .cartao__imagem { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cartao--imagem::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent 65%); }
+.cartao--imagem > :not(.cartao__imagem):not(.cartao__alvo) { position: relative; }
+.cartao--imagem .cartao__nome, .cartao--imagem .cartao__texto, .cartao--imagem .cartao__num { color: #fff; }
+.cartao--texto .cartao__texto { font-size: clamp(14px, 1.2vw, 16px); }
 
 /* Telas médias: 2 colunas; o destaque ocupa a linha toda. */
 @media (max-width: 1000px) {
   .hub__grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cartao--destaque { grid-column: span 2; grid-row: span 1; min-height: 200px; }
+  .tam-2x1, .tam-2x2 { grid-column: span 2; }
+  .tam-1x2, .tam-2x2 { grid-row: span 1; }
+  .tam-2x2 { min-height: 200px; }
 }
 /* Celular: cartões baixos (número, nome e ação; o texto só no destaque), para caber numa tela comum. */
 @media (max-width: 640px) {
@@ -335,7 +351,7 @@ body.hub { min-height: 100vh; min-height: 100svh; display: flex; flex-direction:
   .hub__grade { gap: 10px; }
   .cartao { padding: 14px; gap: 4px; min-height: 104px; }
   .cartao__nome { font-size: 19px; }
-  .cartao--destaque { min-height: 0; }
+  .tam-2x2 { min-height: 0; }
   .cartao--destaque .cartao__nome { font-size: 30px; }
   .cartao__pe--botoes .botao { min-height: 36px; padding: 0 12px; font-size: 13px; }
 }
